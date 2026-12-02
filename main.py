@@ -1,26 +1,21 @@
-"""Entry point for the Vote Tally application (Lab 1 upgraded to a PyQt6 GUI).
-
-Run this file to start the app:  python main.py
-"""
+"""Starts the Vote Tally app. Run it with: python main.py"""
 # AI-assisted: initial draft generated with Claude (Anthropic AI assistant).
 
+import os
 import sys
-from pathlib import Path
 
 from PyQt6.QtWidgets import QApplication
 
 from vote_controller import VoteController
 
-# votes.csv is kept next to this file, so it is found no matter which folder
-# the app is started from.
-VOTES_FILE_PATH: Path = Path(__file__).resolve().parent / "votes.csv"
+VOTES_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "votes.csv")
 
 
 def main() -> None:
-    """Create the Qt application, show the voting window, and start the event loop."""
+    """Create the app, show the voting window, and run until it is closed."""
     application = QApplication(sys.argv)
-    application.setStyle("Fusion")  # Same look on Windows, macOS, and Linux.
-    window = VoteController(VOTES_FILE_PATH)
+    application.setStyle("Fusion")
+    window = VoteController(VOTES_FILE)
     window.show()
     sys.exit(application.exec())
 

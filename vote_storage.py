@@ -1,132 +1,111 @@
 """Saving and loading ballots in a CSV file.
 
-The file has one row per ballot with these columns:
-voter_id, voter_name, candidate, timestamp
-
-Any problem with the file itself (missing permissions, file open in Excel,
-unreadable contents) is turned into a VoteStorageError, so the controller only
-has one storage error type to handle.
+Each row is one ballot: voter_id, voter_name, candidate, timestamp
 """
 # AI-assisted: initial draft generated with Claude (Anthropic AI assistant).
 
 import csv
+import os
 from datetime import datetime
-from pathlib import Path
 
 from input_validator import validate_voter_id, validate_voter_name
 from voting_errors import VoteStorageError, VotingError
 from voting_models import Ballot, Voter
 
-CSV_FIELD_NAMES: tuple[str, ...] = ("voter_id", "voter_name", "candidate", "timestamp")
+FIELD_NAMES = ["voter_id", "voter_name", "candidate", "timestamp"]
+TIME_FORMAT = "%Y-%m-%d %H:%M:%S"
 
 
 class VoteStorage:
-    """Read and write ballots in a CSV file."""
+    """Reads and writes ballots in a CSV file."""
 
-    def __init__(self, file_path: Path) -> None:
+    def __init__(self, file_path: str) -> None:
         """Create a storage object for one CSV file.
 
-        The file does not need to exist yet; it is created on the first save.
-
-        :param file_path: Where the votes CSV file lives.
+        :param file_path: Where the votes file is. It is created on the first save.
         """
-        self.__file_path: Path = file_path
-
-    @property
-    def file_path(self) -> Path:
-        """Return the path of the CSV file."""
-        return self.__file_path
+        self.__file_path = file_path
+        self.__file_name = os.path.basename(file_path)
 
     def load_ballots(self) -> tuple[list[Ballot], int]:
-        """Read every valid ballot from the CSV file.
+        """Read every valid ballot from the CSV file. Rows with bad data are skipped.
 
-        Rows with missing or invalid data are skipped and counted rather than
-        stopping the whole load.
-
-        :return: A tuple of (valid ballots, number of rows skipped).
-        :raises VoteStorageError: If the file cannot be opened or read, or its
-            header row does not have the expected columns.
+        :return: The valid ballots, and how many rows were skipped.
+        :raises VoteStorageError: If the file cannot be read or has the wrong columns.
         """
-        if not self.__file_path.exists():
-            return [], 0
-
-        ballots: list[Ballot] = []
+        ballots = []
         skipped_rows = 0
+        if not os.path.exists(self.__file_path):
+            return ballots, skipped_rows
+
         try:
-            # "utf-8-sig" also reads files that Excel saved with a byte-order mark.
-            with self.__file_path.open("r", newline="", encoding="utf-8-sig") as csv_file:
+            with open(self.__file_path, "r", newline="", encoding="utf-8") as csv_file:
                 reader = csv.DictReader(csv_file)
                 if reader.fieldnames is None:
-                    return [], 0  # The file is empty.
-                if not set(CSV_FIELD_NAMES).issubset(reader.fieldnames):
-                    raise VoteStorageError(
-                        f"{self.__file_path.name} does not have the expected columns "
-                        f"({', '.join(CSV_FIELD_NAMES)}). Fix or remove the file and "
-                        "restart the app."
-                    )
+                    return ballots, skipped_rows
+
+                for field_name in FIELD_NAMES:
+                    if field_name not in reader.fieldnames:
+                        raise VoteStorageError(f"{self.__file_name} does not have the right columns. "
+                                               "Fix or delete the file and restart the app.")
+
                 for row in reader:
                     try:
                         ballots.append(self.__row_to_ballot(row))
                     except (ValueError, VotingError):
                         skipped_rows += 1
         except (OSError, csv.Error, UnicodeDecodeError) as error:
-            raise VoteStorageError(
-                f"Could not read {self.__file_path.name}: {error}"
-            ) from error
+            raise VoteStorageError(f"Could not read {self.__file_name}: {error}")
 
         return ballots, skipped_rows
 
     def save_ballot(self, ballot: Ballot) -> None:
-        """Add one ballot to the end of the CSV file, creating it if needed.
+        """Add one ballot to the end of the CSV file, creating the file if needed.
 
         :param ballot: The ballot to save.
         :raises VoteStorageError: If the file cannot be written.
         """
         try:
-            needs_header = (not self.__file_path.exists()
-                            or self.__file_path.stat().st_size == 0)
-            with self.__file_path.open("a", newline="", encoding="utf-8") as csv_file:
-                writer = csv.DictWriter(csv_file, fieldnames=CSV_FIELD_NAMES)
-                if needs_header:
+            write_header = not os.path.exists(self.__file_path) or os.path.getsize(self.__file_path) == 0
+            with open(self.__file_path, "a", newline="", encoding="utf-8") as csv_file:
+                writer = csv.DictWriter(csv_file, fieldnames=FIELD_NAMES)
+                if write_header:
                     writer.writeheader()
                 writer.writerow(self.__ballot_to_row(ballot))
-        except OSError as error:
-            raise VoteStorageError(
-                f"Could not save the vote to {self.__file_path.name}. If the file is "
-                "open in another program (such as Excel), close it and try again."
-            ) from error
+        except OSError:
+            raise VoteStorageError(f"Could not save the vote to {self.__file_name}. If the file is "
+                                   "open in another program (such as Excel), close it and try again.")
 
-    @staticmethod
-    def __ballot_to_row(ballot: Ballot) -> dict[str, str]:
-        """Convert a ballot into a dictionary for csv.DictWriter.
+    def __ballot_to_row(self, ballot: Ballot) -> dict[str, str]:
+        """Turn a ballot into one CSV row.
 
         :param ballot: The ballot to convert.
-        :return: One CSV row, keyed by column name.
+        :return: The row, with one entry per column.
         """
         return {
             "voter_id": ballot.voter.voter_id,
             "voter_name": ballot.voter.name,
             "candidate": ballot.candidate_name,
-            "timestamp": ballot.cast_at.isoformat(timespec="seconds"),
+            "timestamp": ballot.cast_at.strftime(TIME_FORMAT),
         }
 
-    @staticmethod
-    def __row_to_ballot(row: dict[str, str]) -> Ballot:
-        """Convert one CSV row back into a ballot, checking every field.
+    def __row_to_ballot(self, row: dict[str, str]) -> Ballot:
+        """Turn one CSV row back into a ballot, checking every value.
 
-        The same validation used for keyboard input is applied here, because
-        the CSV file could have been edited by hand.
-
-        :param row: One row from csv.DictReader.
-        :return: The ballot described by the row.
-        :raises VotingError: If the voter name or ID is invalid.
-        :raises ValueError: If the candidate is blank or the timestamp is invalid.
+        :param row: One row from the CSV file.
+        :return: The ballot in that row.
+        :raises VotingError: If the voter name or ID is not valid.
+        :raises ValueError: If a value is missing or the timestamp is not valid.
         """
-        # "or ''" handles short rows, where DictReader fills missing columns with None.
-        voter_id = validate_voter_id(row.get("voter_id") or "")
-        voter_name = validate_voter_name(row.get("voter_name") or "")
-        candidate_name = (row.get("candidate") or "").strip()
-        if not candidate_name:
-            raise ValueError("The candidate column is blank.")
-        cast_at = datetime.fromisoformat((row.get("timestamp") or "").strip())
+        for field_name in FIELD_NAMES:
+            if row[field_name] is None:
+                raise ValueError("The row is missing a value.")
+
+        voter_id = validate_voter_id(row["voter_id"])
+        voter_name = validate_voter_name(row["voter_name"])
+        candidate_name = row["candidate"].strip()
+        if candidate_name == "":
+            raise ValueError("The candidate is blank.")
+        cast_at = datetime.strptime(row["timestamp"].strip(), TIME_FORMAT)
+
         return Ballot(Voter(voter_name, voter_id), candidate_name, cast_at)

@@ -1,41 +1,27 @@
-"""Validation for text the user types on the keyboard.
-
-Each function strips and checks one field, then either returns the cleaned
-value or raises a specific VotingError subclass with a message that can be
-shown directly to the user.
-"""
+"""Checks for the name and voter ID typed on the keyboard."""
 # AI-assisted: initial draft generated with Claude (Anthropic AI assistant).
-
-import string
 
 from voting_errors import InvalidVoterIdError, InvalidVoterNameError
 
-VOTER_ID_LENGTH: int = 8
+VOTER_ID_LENGTH = 8
 
 
 def validate_voter_id(raw_voter_id: str) -> str:
-    """Check that a voter ID is exactly eight digits.
+    """Check that a voter ID is exactly 8 digits.
 
     :param raw_voter_id: The voter ID as typed by the user.
-    :return: The voter ID with surrounding whitespace removed.
-    :raises InvalidVoterIdError: If the ID is empty, has non-digit characters,
-        or is not exactly eight digits long.
+    :return: The voter ID with spaces removed from both ends.
+    :raises InvalidVoterIdError: If the ID is blank, has non-digits, or is the wrong length.
     """
     voter_id = raw_voter_id.strip()
 
-    if not voter_id:
+    if voter_id == "":
         raise InvalidVoterIdError("Voter ID is required.")
-
-    # string.digits is only "0123456789"; str.isdigit() would also accept
-    # characters such as "²", which should not count as a valid ID.
-    if not all(character in string.digits for character in voter_id):
+    if not voter_id.isdigit():
         raise InvalidVoterIdError("Voter ID must contain digits only (0-9).")
-
     if len(voter_id) != VOTER_ID_LENGTH:
-        raise InvalidVoterIdError(
-            f"Voter ID must be exactly {VOTER_ID_LENGTH} digits "
-            f"(you entered {len(voter_id)})."
-        )
+        raise InvalidVoterIdError(f"Voter ID must be exactly {VOTER_ID_LENGTH} digits "
+                                  f"(you entered {len(voter_id)}).")
 
     return voter_id
 
@@ -49,12 +35,11 @@ def validate_voter_name(raw_voter_name: str) -> str:
     """
     voter_name = raw_voter_name.strip()
 
-    if not voter_name:
+    if voter_name == "":
         raise InvalidVoterNameError("Full name is required.")
 
     # TODO (my part): add the rest of the name rules. Each one should raise
     # InvalidVoterNameError with a clear message:
-    #   - collapse extra spaces between words ("Jane    Doe" -> "Jane Doe")
     #   - the name must be 2 to 40 characters long
     #   - the name must start with a letter
     #   - only letters, spaces, hyphens (-), and apostrophes (') are allowed

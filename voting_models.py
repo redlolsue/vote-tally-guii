@@ -1,24 +1,19 @@
-"""Data classes for the people and ballots in an election.
-
-Person is the base class. Candidate and Voter inherit from it, so both get a
-validated, private name without repeating that code. A Ballot records which
-voter chose which candidate, and when.
-"""
+"""Classes for the people and ballots in an election."""
 # AI-assisted: initial draft generated with Claude (Anthropic AI assistant).
 
 from datetime import datetime
 
 
 class Person:
-    """A person taking part in the election, identified by name."""
+    """A person in the election, identified by name."""
 
     def __init__(self, name: str) -> None:
         """Create a person.
 
-        :param name: The person's name. Surrounding whitespace is removed.
-        :raises ValueError: If the name is empty.
+        :param name: The person's name.
+        :raises ValueError: If the name is blank.
         """
-        self.__name: str = ""
+        self.__name = ""
         self.name = name
 
     @property
@@ -28,23 +23,23 @@ class Person:
 
     @name.setter
     def name(self, new_name: str) -> None:
-        """Set the person's name.
+        """Change the person's name.
 
-        :param new_name: The new name. Surrounding whitespace is removed.
-        :raises ValueError: If the name is empty after stripping.
+        :param new_name: The new name.
+        :raises ValueError: If the name is blank.
         """
-        cleaned_name = new_name.strip()
-        if not cleaned_name:
-            raise ValueError("A name cannot be empty.")
-        self.__name = cleaned_name
+        new_name = new_name.strip()
+        if new_name == "":
+            raise ValueError("A name cannot be blank.")
+        self.__name = new_name
 
     def __str__(self) -> str:
-        """Return the person's name as their text form."""
+        """Return the person's name."""
         return self.__name
 
 
 class Candidate(Person):
-    """A person running in the election, who keeps a running vote count."""
+    """A person running in the election. Keeps a vote count."""
 
     def __init__(self, name: str) -> None:
         """Create a candidate with zero votes.
@@ -52,41 +47,41 @@ class Candidate(Person):
         :param name: The candidate's name.
         """
         super().__init__(name)
-        self.__votes: int = 0
+        self.__votes = 0
 
     @property
     def votes(self) -> int:
-        """Return how many votes this candidate has received."""
+        """Return how many votes this candidate has."""
         return self.__votes
 
     def add_vote(self) -> None:
-        """Add one vote to this candidate's total."""
+        """Add one vote for this candidate."""
         self.__votes += 1
 
     def reset_votes(self) -> None:
-        """Set this candidate's vote total back to zero."""
+        """Set this candidate's votes back to zero."""
         self.__votes = 0
 
     def __str__(self) -> str:
-        """Return the candidate in the original Lab 1 format, e.g. "Laurent – 2"."""
+        """Return the candidate in the Lab 1 format, for example "Laurent – 2"."""
         return f"{self.name} – {self.__votes}"
 
 
 class Voter(Person):
-    """A person casting a ballot, identified by a unique voter ID."""
+    """A person voting in the election. Has a voter ID."""
 
     def __init__(self, name: str, voter_id: str) -> None:
         """Create a voter.
 
-        :param name: The voter's full name (already validated).
-        :param voter_id: The voter's 8-digit ID (already validated).
+        :param name: The voter's full name.
+        :param voter_id: The voter's 8-digit ID.
         """
         super().__init__(name)
-        self.__voter_id: str = voter_id
+        self.__voter_id = voter_id
 
     @property
     def voter_id(self) -> str:
-        """Return the voter's ID. It is read-only once the voter is created."""
+        """Return the voter's ID."""
         return self.__voter_id
 
     def __str__(self) -> str:
@@ -97,17 +92,18 @@ class Voter(Person):
 class Ballot:
     """One vote: which voter chose which candidate, and when."""
 
-    def __init__(self, voter: Voter, candidate_name: str,
-                 cast_at: datetime | None = None) -> None:
+    def __init__(self, voter: Voter, candidate_name: str, cast_at: datetime | None = None) -> None:
         """Create a ballot.
 
-        :param voter: The voter who cast this ballot.
+        :param voter: The voter who cast the ballot.
         :param candidate_name: The name of the chosen candidate.
-        :param cast_at: When the ballot was cast. Defaults to the current time.
+        :param cast_at: When the ballot was cast. Uses the current time if not given.
         """
-        self.__voter: Voter = voter
-        self.__candidate_name: str = candidate_name
-        self.__cast_at: datetime = cast_at if cast_at is not None else datetime.now()
+        if cast_at is None:
+            cast_at = datetime.now()
+        self.__voter = voter
+        self.__candidate_name = candidate_name
+        self.__cast_at = cast_at
 
     @property
     def voter(self) -> Voter:
@@ -116,10 +112,10 @@ class Ballot:
 
     @property
     def candidate_name(self) -> str:
-        """Return the name of the candidate this ballot is for."""
+        """Return the name of the chosen candidate."""
         return self.__candidate_name
 
     @property
     def cast_at(self) -> datetime:
-        """Return the date and time the ballot was cast."""
+        """Return when the ballot was cast."""
         return self.__cast_at

@@ -90,7 +90,7 @@ needs fixing.
 
 ```
 voter_id,voter_name,candidate,timestamp
-12345678,Jane Doe,Jessica,2026-12-02T14:05:31
+12345678,Jane Doe,Jessica,2026-12-02 14:05:31
 ```
 
 ## Object-oriented design
