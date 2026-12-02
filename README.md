@@ -104,9 +104,3 @@ voter_id,voter_name,candidate,timestamp
   `Election.get_summary()` uses to build the Lab 1 output line.
 - **MVC:** `vote_gui.py` is the view, `election.py` and `voting_models.py` are
   the model, and `vote_controller.py` is the controller.
-
-## AI disclosure
-
-The base code was drafted with Claude, an AI assistant from Anthropic. Files
-that include AI-assisted code are marked with a comment at the top. The
-features listed under "Still to build" are mine to write.

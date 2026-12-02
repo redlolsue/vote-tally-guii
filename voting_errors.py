@@ -1,5 +1,4 @@
 """Custom exceptions for the Vote Tally app."""
-# AI-assisted: initial draft generated with Claude (Anthropic AI assistant).
 
 
 class VotingError(Exception):

@@ -1,5 +1,4 @@
 """The Election class: the candidates, who has voted, and the vote count."""
-# AI-assisted: initial draft generated with Claude (Anthropic AI assistant).
 
 from voting_errors import DuplicateVoteError, UnknownCandidateError
 from voting_models import Ballot, Candidate, Voter

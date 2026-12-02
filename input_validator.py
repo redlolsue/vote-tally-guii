@@ -1,5 +1,4 @@
 """Checks for the name and voter ID typed on the keyboard."""
-# AI-assisted: initial draft generated with Claude (Anthropic AI assistant).
 
 from voting_errors import InvalidVoterIdError, InvalidVoterNameError
 

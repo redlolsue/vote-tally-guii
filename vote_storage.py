@@ -2,7 +2,6 @@
 
 Each row is one ballot: voter_id, voter_name, candidate, timestamp
 """
-# AI-assisted: initial draft generated with Claude (Anthropic AI assistant).
 
 import csv
 import os

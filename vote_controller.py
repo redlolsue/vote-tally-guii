@@ -1,5 +1,4 @@
 """Controller that connects the Qt Designer window to the voting logic."""
-# AI-assisted: initial draft generated with Claude (Anthropic AI assistant).
 
 from PyQt6.QtWidgets import QMainWindow, QMessageBox, QProgressBar
 

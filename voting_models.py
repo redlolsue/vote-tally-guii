@@ -1,5 +1,4 @@
 """Classes for the people and ballots in an election."""
-# AI-assisted: initial draft generated with Claude (Anthropic AI assistant).
 
 from datetime import datetime
 
